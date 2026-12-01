@@ -1,0 +1,39 @@
+@page
+@model GuestStayPortal.Web.Pages.Admin.ResetModel
+@using GuestStayPortal.Web.Pages.Admin
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Contraseña nueva";
+    var password = new PasswordField("Input.Password", "Contraseña nueva", "new-password", Autofocus: true);
+    var confirm = new PasswordField("Input.ConfirmPassword", "Repite la contraseña", "new-password");
+}
+@section Head {
+    <partial name="_PwaHead" />
+}
+@section Scripts {
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
+}
+<main class="auth">
+    <div class="auth-card">
+        <span class="auth-logo" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+        </span>
+        <h1>Contraseña nueva</h1>
+        @if (Model.Done)
+        {
+            <p class="notice" role="status">Contraseña actualizada. Se cerraron las demás sesiones.</p>
+            <a class="button button-primary" href="/admin/login">Iniciar sesión</a>
+        }
+        else
+        {
+            <p class="muted">Elige una contraseña de al menos 12 caracteres.</p>
+            <form method="post" class="form" novalidate>
+                <div asp-validation-summary="All" class="error-summary" role="alert"></div>
+                <input asp-for="Input.Token" type="hidden" />
+                <partial name="_PasswordField" model="password" />
+                <partial name="_PasswordField" model="confirm" />
+                <button type="submit" class="button button-primary">Guardar contraseña</button>
+            </form>
+        }
+    </div>
+</main>

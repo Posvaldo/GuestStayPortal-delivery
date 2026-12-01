@@ -1,0 +1,146 @@
+@page "{id:guid}"
+@using GuestStayPortal.Web.Shared.Database.Entities
+@using GuestStayPortal.Web.Pages.Guest
+@using GuestStayPortal.Web.Shared.I18n
+@using GuestStayPortal.Web.Shared.Time
+@model GuestStayPortal.Web.Pages.Admin.Reservations.EditModel
+@{
+    ViewData["Title"] = "Reserva " + Model.Reservation.ConfirmationCode;
+    ViewData["Section"] = "reservations";
+    var editable = Model.Reservation.Status == ReservationStatus.Confirmed;
+    var HostText = new Texts(Language.Es); // the panel is Spanish-only
+}
+<div class="page-head">
+    <h1>Reserva @Model.Reservation.ConfirmationCode</h1>
+    <span class="@ReservationLabels.PhaseBadge(Model.Reservation.Phase)">@ReservationLabels.Phase(Model.Reservation.Phase)</span>
+</div>
+
+@if (editable)
+{
+    <form method="post" class="form card" novalidate>
+        <div asp-validation-summary="ModelOnly" class="error-summary" role="alert"></div>
+        <partial name="_Form" for="Input" />
+        <div class="actions actions-sticky">
+            <button type="submit" class="button button-primary">Guardar cambios</button>
+            <a class="button button-quiet" asp-page="Index">Volver a la lista</a>
+        </div>
+    </form>
+
+    <details class="card">
+        <summary>Cancelar reserva</summary>
+        <p>El huésped ya no podrá entrar al portal con esta reserva. La reserva se conserva en el historial y no se puede volver a confirmar.</p>
+        <form method="post" asp-page-handler="Cancel">
+            <button type="submit" class="button button-danger">Sí, cancelar la reserva</button>
+        </form>
+    </details>
+}
+else
+{
+    <div asp-validation-summary="ModelOnly" class="error-summary" role="alert"></div>
+    <section class="card">
+        <dl class="facts">
+            <dt>Huésped</dt>
+            <dd>@Model.Reservation.GuestFirstName @Model.Reservation.GuestLastName</dd>
+            <dt>Código</dt>
+            <dd>@Model.Reservation.ConfirmationCode</dd>
+            <dt>Llegada</dt>
+            <dd>@ReservationLabels.Date(Model.Reservation.CheckInLocal)</dd>
+            <dt>Salida</dt>
+            <dd>@ReservationLabels.Date(Model.Reservation.CheckOutLocal)</dd>
+            <dt>Estado</dt>
+            <dd>@ReservationLabels.Status(Model.Reservation.Status)</dd>
+            @if (!string.IsNullOrEmpty(Model.Reservation.Notes))
+            {
+                <dt>Observaciones</dt>
+                <dd>@Model.Reservation.Notes</dd>
+            }
+        </dl>
+        <p class="hint">Hora local de la propiedad (@Model.Timezone). Esta reserva ya no se puede editar.</p>
+        <a class="button button-quiet" asp-page="Index">Volver a la lista</a>
+    </section>
+}
+
+<section>
+    <h2>Pedidos</h2>
+    @if (Model.Orders.Count == 0)
+    {
+        <p class="empty">Sin pedidos de servicios.</p>
+    }
+    else
+    {
+        <table class="table" id="orders">
+            <thead>
+                <tr>
+                    <th scope="col">Servicio</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Vence</th>
+                    <th scope="col">Condiciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in Model.Orders)
+                {
+                    <tr>
+                        <td data-label="Servicio">@order.ServiceName</td>
+                        <td class="num" data-label="Total">@OrderLabels.Money(order.Total)</td>
+                        <td data-label="Estado"><span class="badge">@OrderLabels.Status(order, HostText)</span></td>
+                        <td class="num" data-label="Vence">@OrderLabels.Expiry(order, Model.Timezone)</td>
+                        <td data-label="Condiciones">@order.TermsVersion</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+<section>
+    <h2>Acceso al portal</h2>
+    @if (Model.Access is null)
+    {
+        <p class="empty">El huésped no ha ingresado al portal todavía.</p>
+    }
+    else
+    {
+        <dl class="facts">
+            <dt>Primer ingreso</dt>
+            <dd>@ReservationLabels.Date(PropertyTime.ToLocal(Model.Access.FirstAccessAt, Model.Timezone))</dd>
+            <dt>Último ingreso</dt>
+            <dd>@ReservationLabels.Date(PropertyTime.ToLocal(Model.Access.LastAccessAt, Model.Timezone))</dd>
+            <dt>Cantidad de ingresos</dt>
+            <dd>@Model.Access.Count</dd>
+        </dl>
+    }
+</section>
+
+<section>
+    <h2>Historial</h2>
+    @if (Model.History.Count == 0)
+    {
+        <p class="empty">Sin cambios desde que se registró.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Campo</th>
+                    <th scope="col">Antes</th>
+                    <th scope="col">Después</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var change in Model.History)
+                {
+                    <tr>
+                        <td class="num" data-label="Fecha">@ReservationLabels.Date(change.ChangedAtLocal)</td>
+                        <td data-label="Campo">@ReservationLabels.Field(change.Field)</td>
+                        <td data-label="Antes">@ReservationLabels.ChangeValue(change.Field, change.OldValue, Model.Timezone)</td>
+                        <td data-label="Después">@ReservationLabels.ChangeValue(change.Field, change.NewValue, Model.Timezone)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

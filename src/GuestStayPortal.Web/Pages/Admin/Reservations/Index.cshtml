@@ -1,0 +1,142 @@
+@page
+@using GuestStayPortal.Web.Shared.Database.Entities
+@model GuestStayPortal.Web.Pages.Admin.Reservations.IndexModel
+@{
+    ViewData["Title"] = "Reservas";
+    ViewData["Section"] = "reservations";
+    var from = Model.From?.ToString("yyyy-MM-dd");
+    var to = Model.To?.ToString("yyyy-MM-dd");
+}
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Gestión de estancias</p>
+        <h1>Reservas</h1>
+        <p class="muted">Consulta y gestiona las reservas actuales y próximas.</p>
+    </div>
+    @if (Model.HasProperty)
+    {
+        <a class="button button-primary action-fixed" asp-page="Create">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+            Nueva reserva
+        </a>
+    }
+</div>
+
+@if (!Model.HasProperty)
+{
+    <partial name="_NeedsProperty" />
+}
+else
+{
+    <details class="card filters" open data-active="@(Model.HasFilters ? "true" : "false")">
+    <summary>
+        <span class="card-title">Buscar reservas</span>
+        <span class="card-subtitle">Filtra por huésped, código, estado o fecha de llegada.</span>
+    </summary>
+    <form method="get" class="form" role="search" aria-label="Filtrar reservas">
+        <div class="form-row">
+            <div class="field">
+                <label for="q">Buscar</label>
+                <div class="input-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                    <input id="q" name="q" value="@Model.Q" placeholder="Nombre o código" autocomplete="off" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="status">Estado</label>
+                <select id="status" name="status">
+                    <option value="">Todos</option>
+                    @foreach (var status in Enum.GetValues<ReservationStatus>())
+                    {
+                        <option value="@status" selected="@(Model.Status == status)">@ReservationLabels.Status(status)</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="from">Llegada desde</label>
+                <input id="from" name="from" type="date" value="@from" />
+            </div>
+            <div class="field">
+                <label for="to">Llegada hasta</label>
+                <input id="to" name="to" type="date" value="@to" />
+            </div>
+            <div class="field-action actions">
+                <button type="submit" class="button button-primary">Filtrar</button>
+                @if (Model.HasFilters)
+                {
+                    <a asp-page="Index">Limpiar</a>
+                }
+            </div>
+        </div>
+    </form>
+    </details>
+
+    <div class="card results">
+        <div class="card-head">
+            <div>
+                <span class="card-title">Listado de reservas</span>
+                <span class="card-subtitle">@Model.Result.Total reserva@(Model.Result.Total == 1 ? "" : "s") encontrada@(Model.Result.Total == 1 ? "" : "s")</span>
+            </div>
+            @if (Model.Result.Items.Count > 0)
+            {
+                <div class="tabs" role="group" aria-label="Filtrar por estado">
+                    <button type="button" class="tab" data-phase-filter="" aria-pressed="true">Todas</button>
+                    <button type="button" class="tab" data-phase-filter="Active" aria-pressed="false">Activas</button>
+                    <button type="button" class="tab" data-phase-filter="Upcoming" aria-pressed="false">Próximas</button>
+                </div>
+            }
+        </div>
+
+    @if (Model.Result.Items.Count == 0)
+    {
+        <p class="empty">@(Model.HasFilters ? "No hay reservas que coincidan con los filtros." : "No hay reservas registradas todavía.")</p>
+    }
+    else
+    {
+        <table class="table phase-table">
+            <thead>
+                <tr>
+                    <th scope="col">Código</th>
+                    <th scope="col">Huésped</th>
+                    <th scope="col">Llegada</th>
+                    <th scope="col">Salida</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acceso</th>
+                    <th scope="col" aria-label="Acciones"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var reservation in Model.Result.Items)
+                {
+                    <tr data-phase="@reservation.Phase">
+                        <td data-label="Código">@reservation.ConfirmationCode</td>
+                        <td data-label="Huésped">@reservation.GuestFirstName @reservation.GuestLastName</td>
+                        <td class="num" data-label="Llegada">@ReservationLabels.Date(reservation.CheckInLocal)</td>
+                        <td class="num" data-label="Salida">@ReservationLabels.Date(reservation.CheckOutLocal)</td>
+                        <td><span class="@ReservationLabels.PhaseBadge(reservation.Phase)">@ReservationLabels.Phase(reservation.Phase)</span></td>
+                        <td data-label="Acceso">@ReservationLabels.LastAccess(Model.Access.GetValueOrDefault(reservation.Id), Model.Timezone)</td>
+                        <td>
+                            <a class="button button-quiet button-sm" asp-page="Edit" asp-route-id="@reservation.Id" aria-label="Editar @reservation.ConfirmationCode">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path><path d="m15 5 4 4"></path></svg>
+                                Editar
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <nav class="pager" aria-label="Páginas">
+            @if (Model.Result.Page > 1)
+            {
+                <a class="button button-quiet" asp-page="Index" asp-route-q="@Model.Q" asp-route-status="@Model.Status" asp-route-from="@from" asp-route-to="@to" asp-route-p="@(Model.Result.Page - 1)">Anterior</a>
+            }
+            <span class="muted">Página @Model.Result.Page de @Model.Result.PageCount · @Model.Result.Total reservas</span>
+            @if (Model.Result.Page < Model.Result.PageCount)
+            {
+                <a class="button button-quiet" asp-page="Index" asp-route-q="@Model.Q" asp-route-status="@Model.Status" asp-route-from="@from" asp-route-to="@to" asp-route-p="@(Model.Result.Page + 1)">Siguiente</a>
+            }
+        </nav>
+    }
+    </div>
+}

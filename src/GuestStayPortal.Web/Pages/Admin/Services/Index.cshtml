@@ -1,0 +1,110 @@
+@page
+@using System.Globalization
+@using GuestStayPortal.Web.Modules.Services
+@using GuestStayPortal.Web.Pages.Admin.Services
+@model GuestStayPortal.Web.Pages.Admin.Services.IndexModel
+@functions {
+    string? Summary(string prefix) =>
+        ViewData.ModelState.TryGetValue($"{prefix}.Summary", out var entry) ? entry.Errors.FirstOrDefault()?.ErrorMessage : null;
+
+    string Day(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+@{
+    ViewData["Title"] = "Servicios";
+    ViewData["Section"] = "services";
+}
+<div class="page-head">
+    <h1>Servicios</h1>
+</div>
+
+@if (!Model.HasProperty)
+{
+    <partial name="_NeedsProperty" />
+}
+else
+{
+    @if (Model.NothingConfigured)
+    {
+        <p class="warning">Configura tus servicios antes de activarlos. El huésped no verá ninguno hasta entonces.</p>
+    }
+
+    var electricityStatus = new ServiceStatusModel(
+        Model.ElectricityService, "SetElectricityActive", Summary("Electricity"), IndexModel.HasUnpublishedTerms(Model.ElectricityService));
+    var lateCheckoutStatus = new ServiceStatusModel(
+        Model.LateCheckoutService, "SetLateCheckoutActive", Summary("LateCheckout"), IndexModel.HasUnpublishedTerms(Model.LateCheckoutService));
+
+    @* Each panel: state and activation first, then the configuration form (own prefix, own handler). *@
+    <div class="service-tabs-wrap">
+        <div class="service-tab-bar" role="radiogroup" aria-label="Servicio a configurar">
+            <input type="radio" id="tab-electricity" name="serviceTab" class="sr-only" checked="@(Model.ActiveTab == "electricity" ? "checked" : null)" />
+            <label for="tab-electricity" class="button button-quiet service-tab-btn">@Model.ElectricityService.Name</label>
+            <input type="radio" id="tab-late-checkout" name="serviceTab" class="sr-only" checked="@(Model.ActiveTab == "late-checkout" ? "checked" : null)" />
+            <label for="tab-late-checkout" class="button button-quiet service-tab-btn">@Model.LateCheckoutService.Name</label>
+        </div>
+
+        <section class="card tab-panel" id="electricity" aria-labelledby="electricity-title">
+            <h2 id="electricity-title">@Model.ElectricityService.Name</h2>
+            <partial name="_ServiceStatus" model="electricityStatus" />
+            <form method="post" asp-page-handler="SaveElectricity" class="form" novalidate>
+                <partial name="_ElectricityForm" for="Electricity" />
+            </form>
+        </section>
+
+        <section class="card tab-panel" id="late-checkout" aria-labelledby="late-title">
+        <h2 id="late-title">@Model.LateCheckoutService.Name</h2>
+        <partial name="_ServiceStatus" model="lateCheckoutStatus" />
+        <form method="post" asp-page-handler="SaveLateCheckout" class="form" novalidate>
+            <partial name="_LateCheckoutForm" for="LateCheckout" />
+        </form>
+
+        <h3>Fechas bloqueadas</h3>
+        @if (Model.LateCheckoutService.Id is null)
+        {
+            <p class="hint">Guarda la configuración del late check-out para poder bloquear fechas.</p>
+        }
+        else
+        {
+            @if (Summary("Block") is { } blockSummary)
+            {
+                <p class="error-summary" role="alert">@blockSummary</p>
+            }
+
+            @if (Model.LateCheckoutService.BlockedDates.Count == 0)
+            {
+                <p class="empty">No hay fechas bloqueadas.</p>
+            }
+            else
+            {
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col" aria-label="Acciones"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var date in Model.LateCheckoutService.BlockedDates)
+                        {
+                            <tr>
+                                <td class="num" data-label="Fecha">@Day(date)</td>
+                                <td>
+                                    <form method="post" asp-page-handler="RemoveBlockedDate">
+                                        <input type="hidden" name="Block.Date" value="@Iso(date)" />
+                                        <button type="submit" class="button button-quiet" aria-label="Desbloquear @Day(date)">Desbloquear</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+
+            <form method="post" asp-page-handler="AddBlockedDate" class="form" novalidate>
+                <partial name="_BlockForm" for="Block" />
+            </form>
+        }
+        </section>
+    </div>
+}

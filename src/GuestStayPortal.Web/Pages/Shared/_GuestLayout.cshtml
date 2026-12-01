@@ -1,0 +1,27 @@
+@using GuestStayPortal.Web.Shared.I18n
+@inject IText T
+@{
+    Layout = "_Layout";
+    ViewData["Lang"] = LanguageResolver.Code(T.Language);
+    var publicCode = Context.GetRouteValue("publicCode")?.ToString();
+
+    // The ordering flow (services, confirmation) has its own page background; the access screen keeps the hero.
+    var flow = ViewData["Flow"] is true;
+}
+@section Head {
+    @await RenderSectionAsync("Head", required: false)
+}
+@section Scripts {
+    <script src="~/js/guest-pwa.js" asp-append-version="true" defer></script>
+    @if (flow)
+    {
+        <script src="~/js/guest.js" asp-append-version="true" defer></script>
+    }
+}
+<div class="guest-page@(flow ? " guest-flow" : "")">
+    @if (publicCode is not null && ViewData["HideLangSwitch"] is not true)
+    {
+        @await Html.PartialAsync("_LangSwitch")
+    }
+    @RenderBody()
+</div>

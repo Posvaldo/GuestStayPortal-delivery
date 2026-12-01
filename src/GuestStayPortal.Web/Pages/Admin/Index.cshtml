@@ -1,0 +1,154 @@
+@page
+@using GuestStayPortal.Web.Pages.Admin.Reservations
+@model GuestStayPortal.Web.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Section"] = "dashboard";
+}
+<div class="page-head">
+    <h1>Dashboard</h1>
+</div>
+
+@if (!Model.HasProperty)
+{
+    <partial name="Reservations/_NeedsProperty" />
+}
+else
+{
+    if (Model.Revenue is { } revenue)
+    {
+        <section class="revenue" aria-labelledby="revenue-title">
+            <div class="card-head">
+                <h2 id="revenue-title" class="card-title">
+                    Ingresos por servicios adicionales
+                    <span class="card-subtitle">@(revenue.IsCurrentMonth ? "Mes en curso" : "Mes cerrado") · zona horaria @revenue.Timezone</span>
+                </h2>
+                <nav class="month-nav" aria-label="Mes de los ingresos">
+                    @if (revenue.PreviousMonth is { } previous)
+                    {
+                        <a class="button button-quiet month-step" asp-page="Index" asp-route-month="@RevenueLabels.MonthValue(previous)" aria-label="Mes anterior, @RevenueLabels.MonthName(previous)">‹</a>
+                    }
+                    else
+                    {
+                        <span class="button month-step is-off" aria-hidden="true">‹</span>
+                    }
+                    <p class="month-label" aria-live="polite">@RevenueLabels.MonthName(revenue.Month)</p>
+                    @if (revenue.NextMonth is { } next)
+                    {
+                        <a class="button button-quiet month-step" asp-page="Index" asp-route-month="@RevenueLabels.MonthValue(next)" aria-label="Mes siguiente, @RevenueLabels.MonthName(next)">›</a>
+                    }
+                    else
+                    {
+                        <span class="button month-step is-off" aria-hidden="true">›</span>
+                    }
+                </nav>
+            </div>
+
+            <div class="grid">
+                <div class="card stat-card stat-card-main">
+                    <h3>Ingresos del mes</h3>
+                    <p class="stat" data-stat="revenue-total">@RevenueLabels.Usd(revenue.Total)</p>
+                    <p class="muted">@RevenueLabels.Count(revenue.PaymentCount, "pago capturado", "pagos capturados")</p>
+                </div>
+                <div class="card stat-card">
+                    <h3>Aportes recibidos</h3>
+                    <p class="stat" data-stat="revenue-electricity">@RevenueLabels.Usd(revenue.Electricity.Total)</p>
+                    <p class="muted">@RevenueLabels.Count(revenue.Electricity.Count, "aporte para la luz", "aportes para la luz")</p>
+                </div>
+                <div class="card stat-card">
+                    <h3>Late check-outs pagados</h3>
+                    <p class="stat" data-stat="revenue-late">@RevenueLabels.Usd(revenue.LateCheckout.Total)</p>
+                    <p class="muted">@RevenueLabels.Count(revenue.LateCheckout.Count, "late check-out", "late check-outs")</p>
+                </div>
+            </div>
+
+            <div class="card results" id="revenue-payments">
+                <div class="card-head">
+                    <h3 class="card-title">
+                        Pagos del mes
+                        <span class="card-subtitle">Solo pagos capturados. El código abre la reserva con su detalle.</span>
+                    </h3>
+                </div>
+                @if (revenue.Payments.Count == 0)
+                {
+                    <p class="empty">Sin pagos capturados en este mes.</p>
+                }
+                else
+                {
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Reserva</th>
+                                <th scope="col">Servicio</th>
+                                <th scope="col" class="num">Importe</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var payment in revenue.Payments)
+                            {
+                                <tr>
+                                    <td data-label="Fecha">@RevenueLabels.Day(payment.CapturedAtLocal)</td>
+                                    <td data-label="Reserva"><a asp-page="Reservations/Edit" asp-route-id="@payment.ReservationId">@payment.ConfirmationCode</a></td>
+                                    <td data-label="Servicio">@RevenueLabels.ServiceName(payment.ServiceType)</td>
+                                    <td class="num" data-label="Importe">@RevenueLabels.Usd(payment.Amount)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+
+            <p class="revenue-note">No incluye pedidos pendientes, vencidos ni fallidos. Un reembolso hecho directamente en PayPal no se refleja aquí.</p>
+        </section>
+    }
+
+    <div class="grid">
+        <section class="card">
+            <h2>Reservas activas ahora</h2>
+            <p class="stat" data-stat="active">@Model.Summary.ActiveNow</p>
+        </section>
+
+        <section class="card">
+            <h2>Llegadas en los próximos 7 días</h2>
+            @if (Model.Summary.Arrivals.Count == 0)
+            {
+                <p class="empty">No hay llegadas en los próximos 7 días.</p>
+            }
+            else
+            {
+                <ul class="list-plain">
+                    @foreach (var reservation in Model.Summary.Arrivals)
+                    {
+                        <li>
+                            <a asp-page="Reservations/Edit" asp-route-id="@reservation.Id">@reservation.ConfirmationCode</a>
+                            · @reservation.GuestFirstName @reservation.GuestLastName<br />
+                            <span class="muted">@ReservationLabels.Date(reservation.CheckInLocal)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="card">
+            <h2>Salidas en los próximos 7 días</h2>
+            @if (Model.Summary.Departures.Count == 0)
+            {
+                <p class="empty">No hay salidas en los próximos 7 días.</p>
+            }
+            else
+            {
+                <ul class="list-plain">
+                    @foreach (var reservation in Model.Summary.Departures)
+                    {
+                        <li>
+                            <a asp-page="Reservations/Edit" asp-route-id="@reservation.Id">@reservation.ConfirmationCode</a>
+                            · @reservation.GuestFirstName @reservation.GuestLastName<br />
+                            <span class="muted">@ReservationLabels.Date(reservation.CheckOutLocal)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+}

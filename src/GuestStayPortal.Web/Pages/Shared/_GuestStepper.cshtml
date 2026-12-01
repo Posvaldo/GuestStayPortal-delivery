@@ -1,0 +1,17 @@
+@model int
+@using GuestStayPortal.Web.Shared.I18n
+@inject IText T
+@* Servicios -> Pago -> Listo. The number is the current step (1 to 3). *@
+@{
+    string[] labels = [T["step.services"], T["step.payment"], T["step.done"]];
+}
+<ol class="stepper" aria-label="@T["stepper.label"]">
+    @for (var i = 0; i < labels.Length; i++)
+    {
+        var number = i + 1;
+        <li class="step @(number < Model ? "done" : number == Model ? "current" : "")" aria-current="@(number == Model ? "step" : null)">
+            <span class="step-bar" aria-hidden="true"></span>
+            <span class="step-label">@labels[i]</span>
+        </li>
+    }
+</ol>

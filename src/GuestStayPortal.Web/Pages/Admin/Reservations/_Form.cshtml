@@ -1,0 +1,37 @@
+@model GuestStayPortal.Web.Pages.Admin.Reservations.ReservationForm
+<div class="form-row">
+    <div class="field">
+        <label asp-for="GuestFirstName">Nombre</label>
+        <input asp-for="GuestFirstName" maxlength="100" autocomplete="off" />
+        <span asp-validation-for="GuestFirstName" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="GuestLastName">Apellido</label>
+        <input asp-for="GuestLastName" maxlength="100" autocomplete="off" />
+        <span asp-validation-for="GuestLastName" class="field-error"></span>
+    </div>
+</div>
+<div class="field">
+    <label asp-for="ConfirmationCode">Código de confirmación</label>
+    <input asp-for="ConfirmationCode" maxlength="50" autocomplete="off" spellcheck="false" aria-describedby="code-hint" />
+    <span id="code-hint" class="hint">El que tiene la reserva en el canal donde se hizo. No distingue mayúsculas de minúsculas.</span>
+    <span asp-validation-for="ConfirmationCode" class="field-error"></span>
+</div>
+<div class="form-row">
+    <div class="field">
+        <label asp-for="CheckInLocal">Llegada</label>
+        <input asp-for="CheckInLocal" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+        <span asp-validation-for="CheckInLocal" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="CheckOutLocal">Salida</label>
+        <input asp-for="CheckOutLocal" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+        <span asp-validation-for="CheckOutLocal" class="field-error"></span>
+    </div>
+</div>
+<p class="hint">Hora local de la propiedad (@Model.Timezone).</p>
+<div class="field">
+    <label asp-for="Notes">Observaciones internas (opcional)</label>
+    <textarea asp-for="Notes" maxlength="2000"></textarea>
+    <span asp-validation-for="Notes" class="field-error"></span>
+</div>

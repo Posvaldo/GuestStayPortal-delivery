@@ -1,0 +1,204 @@
+@page "/p/{publicCode}/stay"
+@using System.Globalization
+@using GuestStayPortal.Web.Shared.Database.Entities
+@model GuestStayPortal.Web.Pages.Guest.StayModel
+@functions {
+    string? Error(string key) =>
+        ViewData.ModelState.TryGetValue(key, out var entry) ? entry.Errors.FirstOrDefault()?.ErrorMessage : null;
+}
+@{
+    ViewData["Title"] = T["stay.title"];
+    ViewData["Flow"] = true;
+    var electricity = Model.Services.FirstOrDefault(s => s.Type == ServiceType.ElectricityContribution);
+    var late = Model.Services.FirstOrDefault(s => s.Type == ServiceType.LateCheckout);
+    var selection = Model.Selection;
+    // Expired and cancelled attempts stay in the host's panel; the guest only sees what counts.
+    var visibleOrders = Model.Orders
+        .Where(o => o.Status == OrderStatus.Paid || (o.Status == OrderStatus.PendingPayment && !o.IsExpired))
+        .ToList();
+}
+@* The public code is case-sensitive, but RouteOptions.LowercaseUrls would lowercase a link
+   built with asp-page/asp-route-*; posting to the literal path avoids that. *@
+<form id="order-form" method="post" action="/p/@(Model.PublicCode)/stay?handler=Order" novalidate>
+    @Html.AntiForgeryToken()
+    <partial name="_GuestStepper" model="1" />
+
+    <header class="guest-head">
+        <div class="head-top">
+            <p class="muted">@T.Format("stay.hello", Model.Reservation.GuestFirstName)</p>
+            <button type="submit" form="logout-form" class="logout-link">@T["stay.logout"]</button>
+        </div>
+        <h1>@T["stay.heading"]</h1>
+        <div class="chip-row">
+            <p class="chip-date">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg>
+                @OrderLabels.StayRange(Model.Reservation.CheckInLocal, Model.Reservation.CheckOutLocal, T) · @OrderLabels.Nights(Model.Reservation.CheckInLocal, Model.Reservation.CheckOutLocal, T)
+            </p>
+            <p class="chip-date chip-code">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"></path><path d="M13 6v12" stroke-dasharray="2 2"></path></svg>
+                @T.Format("stay.reservation", Model.Reservation.ConfirmationCode)
+            </p>
+            <partial name="_WhatsAppButton" model="Model.WhatsAppUrl" />
+        </div>
+    </header>
+
+    @if (Error("Selection.Summary") is { } summary)
+    {
+        <p class="error-summary" role="alert">@summary</p>
+    }
+
+    @if (electricity is null && late is null)
+    {
+        <section class="svc-card empty-state">
+            <h2 class="svc-title">@T["stay.empty.title"]</h2>
+            <p class="svc-sub">@T["stay.empty.text"]</p>
+        </section>
+    }
+
+    @if (electricity is not null)
+    {
+        <article class="svc-card" id="electricity">
+            <header class="svc-head">
+                <span class="icon-tile tile-blue" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg>
+                </span>
+                <div>
+                    <h2 class="svc-title">@electricity.Name</h2>
+                    <p class="svc-sub">@(string.IsNullOrWhiteSpace(electricity.Description) ? T["stay.elec.fallback"] : electricity.Description)</p>
+                </div>
+            </header>
+            <div class="chips" role="radiogroup" aria-label="@T["stay.amountGroup"]">
+                @foreach (var amount in electricity.SuggestedAmounts)
+                {
+                    var text = amount.ToString("0.##", CultureInfo.InvariantCulture);
+                    <label class="chip-opt">
+                        <input type="radio" name="Selection.ElectricityAmount" value="@text" data-price="@text" checked="@(selection.ElectricityAmount == text)" />
+                        <span>@OrderLabels.Money(amount)</span>
+                    </label>
+                }
+                @if (electricity.CustomAmountEnabled)
+                {
+                    <label class="chip-opt">
+                        <input type="radio" name="Selection.ElectricityAmount" value="custom" data-price="custom" checked="@(selection.ElectricityAmount == "custom")" />
+                        <span>@T["stay.other"]</span>
+                    </label>
+                }
+            </div>
+            @if (electricity.CustomAmountEnabled)
+            {
+                <div class="field" id="custom-field">
+                    <label for="custom-amount">@T["stay.customLabel"]</label>
+                    <input id="custom-amount" name="Selection.ElectricityCustom" type="text" inputmode="decimal" autocomplete="off" value="@selection.ElectricityCustom" aria-describedby="custom-amount-hint" />
+                    <span id="custom-amount-hint" class="hint">@T["stay.customHint"]</span>
+                </div>
+            }
+
+            @if (Error("Selection.ElectricityAmount") is { } amountError)
+            {
+                <span class="field-error">@amountError</span>
+            }
+
+            <details class="terms-box">
+                <summary>@T["stay.viewTerms"]</summary>
+                <p class="terms">@electricity.TermsText</p>
+            </details>
+            <input type="hidden" name="Selection.ElectricityTermsVersion" value="@electricity.TermsVersion" />
+        </article>
+    }
+
+    @if (late is not null)
+    {
+        <article class="svc-card" id="late-checkout">
+            <header class="svc-head">
+                <span class="icon-tile tile-orange" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                </span>
+                <div>
+                    <h2 class="svc-title">@late.Name</h2>
+                    <p class="svc-sub">@T.Format("stay.late.until", string.IsNullOrWhiteSpace(late.Description) ? T["stay.late.fallback"] : late.Description.TrimEnd('.'), OrderLabels.Time(late.ExtendedUntilLocal!.Value))</p>
+                </div>
+            </header>
+            <div class="svc-row">
+                <span class="price">@OrderLabels.Money(late.Price!.Value)</span>
+                <label class="toggle-btn">
+                    <input type="checkbox" name="Selection.AddLateCheckout" value="true" data-price="@late.Price.Value.ToString("0.##", CultureInfo.InvariantCulture)" checked="@selection.AddLateCheckout" />
+                    <span class="toggle-off">@T["stay.add"]</span>
+                    <span class="toggle-on">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+                        @T["stay.added"]
+                    </span>
+                </label>
+            </div>
+            <details class="terms-box">
+                <summary>@T["stay.viewTerms"]</summary>
+                <p class="terms">@late.TermsText</p>
+            </details>
+            <input type="hidden" name="Selection.LateTermsVersion" value="@late.TermsVersion" />
+        </article>
+    }
+
+    @if (late is null && Model.Orders.FirstOrDefault(o => o.ServiceType == ServiceType.LateCheckout && o.Status == OrderStatus.Paid) is { } paidLate)
+    {
+        <article class="svc-card" id="late-checkout-paid">
+            <header class="svc-head">
+                <span class="icon-tile tile-orange" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                </span>
+                <div>
+                    <h2 class="svc-title">@paidLate.ServiceName</h2>
+                    <p class="svc-sub">@T["stay.late.paid"]@(paidLate.ExtendedUntilLocal is { } until ? T.Format("stay.late.paidUntil", OrderLabels.Time(until)) : "").</p>
+                </div>
+            </header>
+        </article>
+    }
+
+    @if (electricity is not null || late is not null)
+    {
+        <section class="svc-card terms-card" id="terms">
+            <label class="check">
+                <input type="checkbox" name="Selection.AcceptTerms" value="true" checked="@selection.AcceptTerms" />
+                @T["stay.accept"]
+            </label>
+            @if (Error("Selection.AcceptTerms") is { } acceptError)
+            {
+                <span class="field-error">@acceptError</span>
+            }
+        </section>
+    }
+
+    @if (visibleOrders.Count > 0)
+    {
+        @* Collapsed on purpose: on a phone a long history would push the Continuar bar out of reach. *@
+        <details class="svc-card orders-card" id="orders">
+            <summary>@T.Format("stay.orders", visibleOrders.Count)</summary>
+            <div class="orders-list">
+                @foreach (var order in visibleOrders)
+                {
+                    <a class="order-row" href="/p/@(Model.PublicCode)/orders?o=@order.Id">
+                        <span>
+                            <strong>@order.ServiceName</strong>
+                            <span class="svc-sub">@OrderLabels.Money(order.Total)</span>
+                        </span>
+                        <span class="badge">@OrderLabels.Status(order, T)</span>
+                    </a>
+                }
+            </div>
+        </details>
+    }
+
+    @if (electricity is not null || late is not null)
+    {
+        <div class="bar-total" role="region" aria-label="@T["stay.totalRegion"]">
+            <div>
+                <span class="bar-label">@T["stay.total"]</span>
+                <strong class="bar-amount" data-total>US$0</strong>
+            </div>
+            <button type="submit" class="button button-primary bar-cta" id="continue">@T["stay.continue"]</button>
+        </div>
+    }
+</form>
+
+@* Outside #order-form (forms cannot nest); the "Cerrar sesión" button in the header points here through its form attribute. *@
+<form id="logout-form" method="post" action="/p/@(Model.PublicCode)/logout">
+    @Html.AntiForgeryToken()
+</form>

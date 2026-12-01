@@ -1,0 +1,80 @@
+@page
+@model GuestStayPortal.Web.Pages.Admin.PropertyModel
+@{
+    ViewData["Title"] = "Propiedad";
+    ViewData["Section"] = "property";
+}
+<div class="page-head">
+    <div>
+        <h1>Propiedad</h1>
+        <p class="muted page-sub">Datos de tu alojamiento. Se usan en las reservas y en el portal del huésped.</p>
+    </div>
+</div>
+
+@if (Model.PublicCode is null)
+{
+    <p class="warning warning-icon" role="status">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><circle cx="12" cy="16.5" r="0.6" fill="currentColor"/></svg>
+        <span>Completa estos datos para poder registrar reservas.</span>
+    </p>
+}
+
+<form method="post" class="form card" novalidate>
+    <div asp-validation-summary="ModelOnly" class="error-summary" role="alert"></div>
+    <h2 class="form-section">Información básica</h2>
+    <div class="field">
+        <label asp-for="Input.Name">Nombre <span class="req" aria-hidden="true">*</span></label>
+        <input asp-for="Input.Name" maxlength="200" placeholder="Ej. Casa Colibrí" autocomplete="off" />
+        <span asp-validation-for="Input.Name" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Input.Address">Dirección <span class="req" aria-hidden="true">*</span></label>
+        <input asp-for="Input.Address" maxlength="500" placeholder="Calle, número, sector, ciudad" autocomplete="off" />
+        <span asp-validation-for="Input.Address" class="field-error"></span>
+    </div>
+    <hr class="form-divider" />
+    <h2 class="form-section">Operación y contacto</h2>
+    <div class="form-row form-row-top">
+        <div class="field">
+            <label asp-for="Input.Timezone">Zona horaria <span class="req" aria-hidden="true">*</span></label>
+            <input asp-for="Input.Timezone" placeholder="America/Santo_Domingo" autocomplete="off" spellcheck="false" aria-describedby="timezone-hint" />
+            <span id="timezone-hint" class="hint">Identificador IANA, por ejemplo America/Santo_Domingo. Las horas de llegada y salida se interpretan en esta zona; no se puede cambiar cuando ya hay reservas.</span>
+            <span asp-validation-for="Input.Timezone" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Input.WhatsappPhone">Teléfono de WhatsApp <span class="req" aria-hidden="true">*</span></label>
+            <input asp-for="Input.WhatsappPhone" type="tel" placeholder="+18095551234" autocomplete="off" aria-describedby="phone-hint" />
+            <span id="phone-hint" class="hint">Formato internacional, sin espacios.</span>
+            <span asp-validation-for="Input.WhatsappPhone" class="field-error"></span>
+        </div>
+    </div>
+    <div class="actions actions-sticky actions-end">
+        <button type="submit" class="button button-primary">Guardar cambios</button>
+    </div>
+</form>
+
+<section class="card">
+    <h2>Datos fijos</h2>
+    <dl class="facts">
+        <dt>Moneda</dt>
+        <dd><span class="chip">USD</span></dd>
+        @if (Model.PublicCode is not null)
+        {
+            <dt>Código público</dt>
+            <dd><code>@Model.PublicCode</code></dd>
+        }
+    </dl>
+</section>
+
+@if (Model.PublicCode is not null)
+{
+    <section class="card">
+        <h2>Código QR</h2>
+        <p class="muted">Imprímelo para la propiedad o envíalo al huésped antes de llegar. Siempre lleva al mismo enlace.</p>
+        <img src="/qr/@(Model.PublicCode).png" alt="Código QR de la propiedad" width="200" height="200" />
+        <p>
+            <a class="button button-quiet" href="/qr/@(Model.PublicCode).png" download>Descargar QR</a>
+        </p>
+        <p class="hint">Enlace público: <code>@Model.BaseUrl/p/@Model.PublicCode</code></p>
+    </section>
+}

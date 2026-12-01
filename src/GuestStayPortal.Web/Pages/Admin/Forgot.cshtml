@@ -1,0 +1,41 @@
+@page
+@model GuestStayPortal.Web.Pages.Admin.ForgotModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Recuperar contraseña";
+}
+@section Head {
+    <partial name="_PwaHead" />
+}
+@section Scripts {
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
+}
+<main class="auth">
+    <div class="auth-card">
+        <span class="auth-logo" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+        </span>
+        <h1>¿Olvidaste tu contraseña?</h1>
+        @if (Model.Sent)
+        {
+            <p class="notice" role="status">Si el correo está registrado, te enviamos las instrucciones. El enlace caduca en 30 minutos.</p>
+            <a class="auth-link" href="/admin/login">Volver a iniciar sesión</a>
+        }
+        else
+        {
+            <p class="muted">Escribe tu correo y te enviamos un enlace para crear una contraseña nueva.</p>
+            <form method="post" class="form" novalidate>
+                <div asp-validation-summary="All" class="error-summary" role="alert"></div>
+                <div class="field">
+                    <label asp-for="Input.Email">Correo electrónico</label>
+                    <div class="input-icon">
+                        <svg class="input-icon-lead" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>
+                        <input asp-for="Input.Email" type="email" autocomplete="username" placeholder="Correo electrónico" autofocus />
+                    </div>
+                </div>
+                <button type="submit" class="button button-primary">Enviar enlace</button>
+                <a class="auth-link" href="/admin/login">Volver a iniciar sesión</a>
+            </form>
+        }
+    </div>
+</main>

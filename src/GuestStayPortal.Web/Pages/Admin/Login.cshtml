@@ -1,0 +1,40 @@
+@page
+@model GuestStayPortal.Web.Pages.Admin.LoginModel
+@using GuestStayPortal.Web.Pages.Admin
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Iniciar sesión";
+    var passwordField = new PasswordField("Input.Password", "Contraseña", "current-password");
+}
+@section Head {
+    <partial name="_PwaHead" />
+}
+@section Scripts {
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
+}
+<main class="auth">
+    <div class="auth-card">
+        <span class="auth-logo" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+        </span>
+        <h1>Bienvenido</h1>
+        <p class="muted">Ingresa tus credenciales para continuar</p>
+        <form method="post" class="form" novalidate>
+            <div asp-validation-summary="All" class="error-summary" role="alert"></div>
+            <div class="field">
+                <label asp-for="Input.Email">Correo electrónico</label>
+                <div class="input-icon">
+                    <svg class="input-icon-lead" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>
+                    <input asp-for="Input.Email" type="email" autocomplete="username" placeholder="Correo electrónico" autofocus />
+                </div>
+            </div>
+            <partial name="_PasswordField" model="passwordField" />
+            <label class="check auth-remember">
+                <input asp-for="Input.RememberMe" type="checkbox" />
+                <span>Mantener sesión iniciada</span>
+            </label>
+            <button type="submit" class="button button-primary">Iniciar sesión</button>
+            <a class="auth-link" href="/admin/forgot">¿Olvidaste tu contraseña?</a>
+        </form>
+    </div>
+</main>

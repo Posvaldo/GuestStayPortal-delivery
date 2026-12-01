@@ -1,0 +1,14 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Error";
+}
+<main class="auth">
+    <h1>Algo salió mal</h1>
+    <p>No se pudo completar la operación. Vuelve a intentarlo en unos minutos.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="muted">Referencia: <code>@Model.RequestId</code></p>
+    }
+    <p><a href="/admin">Volver al panel</a></p>
+</main>

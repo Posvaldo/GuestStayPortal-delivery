@@ -1,0 +1,27 @@
+@model GuestStayPortal.Web.Pages.Admin.Services.ElectricityForm
+<div class="field">
+    <label asp-for="Description">Descripción (opcional)</label>
+    <textarea asp-for="Description" maxlength="500" rows="2"></textarea>
+    <span asp-validation-for="Description" class="field-error"></span>
+</div>
+<div class="field">
+    <label asp-for="SuggestedAmountsText">Importes sugeridos (USD)</label>
+    <input asp-for="SuggestedAmountsText" type="text" inputmode="decimal" autocomplete="off" placeholder="5, 10, 20" aria-describedby="electricity-amounts-hint" />
+    <span id="electricity-amounts-hint" class="hint">Separados por comas, con punto decimal (por ejemplo 12.50). Cada importe, hasta USD 500.</span>
+    <span asp-validation-for="SuggestedAmountsText" class="field-error"></span>
+</div>
+<div class="field">
+    <label class="check">
+        <input asp-for="CustomAmountEnabled" type="checkbox" />
+        Permitir que el huésped escriba otro importe
+    </label>
+</div>
+<div class="field">
+    <label asp-for="TermsText">Condiciones</label>
+    <textarea asp-for="TermsText" maxlength="5000" rows="6" aria-describedby="electricity-terms-hint"></textarea>
+    <span id="electricity-terms-hint" class="hint">Entre 20 y 5000 caracteres. Sin ellas el servicio no se puede activar.</span>
+    <span asp-validation-for="TermsText" class="field-error"></span>
+</div>
+<div class="actions">
+    <button type="submit" class="button button-primary">Guardar aporte eléctrico</button>
+</div>

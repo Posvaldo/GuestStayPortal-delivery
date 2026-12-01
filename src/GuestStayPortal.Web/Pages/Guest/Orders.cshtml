@@ -1,0 +1,111 @@
+@page "/p/{publicCode}/orders"
+@using GuestStayPortal.Web.Shared.Database.Entities
+@model GuestStayPortal.Web.Pages.Guest.OrdersModel
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = Model.AllPaid ? T["step.done"] : T["orders.confirm"];
+    ViewData["Flow"] = true;
+    var stay = $"/p/{Model.PublicCode}/stay";
+}
+<partial name="_GuestStepper" model="@(Model.AllPaid ? 3 : 2)" />
+
+@if (Model.AllPaid)
+{
+    <section class="done-view">
+        <span class="success-mark" aria-hidden="true">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
+        </span>
+        <h1>@T.Format("orders.thanks", Model.FirstName)</h1>
+        <p>@T["orders.thanksText"]</p>
+    </section>
+}
+else
+{
+    <a class="back-pill" href="@stay">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        @T["orders.back"]
+    </a>
+    <h1 class="flow-title">@T["orders.confirm"]</h1>
+}
+
+<section class="svc-card summary-card" aria-label="@T["orders.summary"]">
+    @foreach (var order in Model.Orders)
+    {
+        <div class="line">
+            <span>
+                @order.ServiceName
+                @if (order.ExtendedUntilLocal is { } until)
+                {
+                    <span class="svc-sub">@T.Format("orders.until", OrderLabels.Time(until))</span>
+                }
+                @if (order.Status != OrderStatus.Paid && !(order.Status == OrderStatus.PendingPayment && !order.IsExpired))
+                {
+                    <span class="badge">@OrderLabels.Status(order, T)</span>
+                }
+            </span>
+            <strong>@OrderLabels.Money(order.Total)</strong>
+        </div>
+    }
+
+    <div class="line total">
+        <strong>@(Model.AllPaid ? T["orders.paidTotal"] : T["stay.total"])</strong>
+        <strong>@OrderLabels.Money(Model.Total)</strong>
+    </div>
+</section>
+
+@if (!Model.AllPaid)
+{
+    @if (Model.HasDeclined)
+    {
+        <p class="notice-soft notice-warn" role="status">@T[Model.WhatsAppUrl is null ? "orders.declined.nowa" : "orders.declined.wa"]</p>
+    }
+    else if (Model.HasVerifying)
+    {
+        <p class="notice-soft" role="status">@T[Model.WhatsAppUrl is null ? "orders.verifying.nowa" : "orders.verifying.wa"]</p>
+    }
+    else if (Model.ReservedUntil is { } until)
+    {
+        <p class="notice-soft">@T.Format("orders.reservedUntil", OrderLabels.Clock(until, Model.Timezone))</p>
+    }
+    else
+    {
+        <p class="notice-soft">@T["orders.expired"] <a href="@stay">@T["orders.chooseAgain"]</a>.</p>
+    }
+
+    <details class="svc-card terms-card">
+        <summary>@T["orders.termsAccepted"]</summary>
+        @foreach (var order in Model.Orders)
+        {
+            <p class="svc-sub"><strong>@order.ServiceName</strong> · @T.Format("orders.termsAcceptedOn", OrderLabels.Expiry(order with { ExpiresAt = order.TermsAcceptedAt }, Model.Timezone))</p>
+            <p class="terms">@order.TermsText</p>
+        }
+    </details>
+
+    @if (Model.CanPay)
+    {
+        <div class="pay-area">
+            <div id="paypal-button" data-code="@Model.PublicCode" data-orders="@string.Join(",", Model.PayableIds)"
+                 data-t-load-fail="@T["pay.loadFail"]" data-t-fail="@T["pay.fail"]" data-t-request-fail="@T["pay.requestFail"]"
+                 data-t-cancelled="@T["pay.cancelled"]" data-t-busy="@T["pay.busy"]" data-t-processing="@T["pay.processing"]"></div>
+            <div id="card-button"></div>
+            <p id="pay-status" role="status" aria-live="polite"></p>
+            <p class="pay-note">@T["pay.note"]</p>
+            <noscript><p class="pay-note">@T["pay.noscript"]</p></noscript>
+        </div>
+        <script src="@Model.PayPalSdkUrl" nonce="@Model.Nonce" data-csp-nonce="@Model.Nonce" defer></script>
+        <script src="~/js/pay.js" asp-append-version="true" nonce="@Model.Nonce" defer></script>
+    }
+}
+else
+{
+    <a class="button button-quiet block-button" href="@stay">@T["orders.home"]</a>
+}
+
+@section Head {
+    @if (Model.CanPay)
+    {
+        <meta name="request-verification-token" content="@Antiforgery.GetAndStoreTokens(Model.HttpContext).RequestToken" />
+    }
+}
+
+<partial name="_WhatsAppButton" model="Model.WhatsAppUrl" />

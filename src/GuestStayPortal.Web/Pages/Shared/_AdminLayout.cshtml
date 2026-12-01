@@ -1,0 +1,68 @@
+@{
+    Layout = "_Layout";
+    var section = ViewData["Section"] as string;
+}
+@section Head {
+    <partial name="_PwaHead" />
+}
+@section Scripts {
+    <script src="~/js/admin.js" asp-append-version="true" defer></script>
+}
+@* Una sola navegación: barra inferior en teléfono, lateral compacta en tablet, lateral completa en escritorio (solo CSS). *@
+<div class="shell">
+    <aside class="sidebar">
+        <a class="sidebar-brand" asp-page="/Admin/Index">
+            <span class="sidebar-logo" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path></svg>
+            </span>
+            <span class="nav-label">Guest Stay Portal</span>
+        </a>
+        <nav class="sidebar-nav" aria-label="Secciones del panel">
+            <a asp-page="/Admin/Index" aria-current="@(section == "dashboard" ? "page" : null)">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+                <span class="nav-label">Dashboard</span>
+            </a>
+            <a asp-page="/Admin/Reservations/Index" aria-current="@(section == "reservations" ? "page" : null)">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg>
+                <span class="nav-label">Reservas</span>
+            </a>
+            <a asp-page="/Admin/Services/Index" aria-current="@(section == "services" ? "page" : null)">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg>
+                <span class="nav-label">Servicios</span>
+            </a>
+            <a asp-page="/Admin/Property" aria-current="@(section == "property" ? "page" : null)">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>
+                <span class="nav-label">Propiedad</span>
+            </a>
+            <a asp-page="/Admin/Notifications" aria-current="@(section == "notifications" ? "page" : null)">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+                <span class="nav-label">Avisos</span>
+            </a>
+            <a asp-page="/Admin/Password" aria-current="@(section == "account" ? "page" : null)">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <span class="nav-label">Cambiar contraseña</span>
+            </a>
+        </nav>
+        <form method="post" asp-page="/Admin/Logout" class="sidebar-logout">
+            <button type="submit" class="button button-ghost">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg>
+                <span class="nav-label">Cerrar sesión</span>
+            </button>
+        </form>
+    </aside>
+    <main class="content">
+        <div class="install-banner" id="install-banner" hidden>
+            <p id="install-android" hidden>
+                Instala el panel como app en tu pantalla de inicio.
+                <button type="button" class="button button-quiet" id="install-button">Instalar</button>
+            </p>
+            <p id="install-ios" hidden>Para instalar el panel en iPhone: toca Compartir y luego «Añadir a pantalla de inicio».</p>
+            <button type="button" class="button button-quiet" id="install-dismiss" aria-label="Cerrar este aviso">Ahora no</button>
+        </div>
+        @if (TempData["Notice"] is string notice)
+        {
+            <p class="notice" role="status">@notice</p>
+        }
+        @RenderBody()
+    </main>
+</div>

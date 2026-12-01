@@ -1,0 +1,25 @@
+@page
+@model GuestStayPortal.Web.Pages.Admin.Reservations.CreateModel
+@{
+    ViewData["Title"] = "Nueva reserva";
+    ViewData["Section"] = "reservations";
+}
+<div class="page-head">
+    <h1>Nueva reserva</h1>
+</div>
+
+@if (!Model.HasProperty)
+{
+    <partial name="_NeedsProperty" />
+}
+else
+{
+    <form method="post" class="form card" novalidate>
+        <div asp-validation-summary="ModelOnly" class="error-summary" role="alert"></div>
+        <partial name="_Form" for="Input" />
+        <div class="actions actions-sticky">
+            <button type="submit" class="button button-primary">Registrar reserva</button>
+            <a class="button button-quiet" asp-page="Index">Volver a la lista</a>
+        </div>
+    </form>
+}

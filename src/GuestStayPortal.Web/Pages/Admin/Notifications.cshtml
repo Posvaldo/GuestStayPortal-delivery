@@ -1,0 +1,45 @@
+@page
+@model GuestStayPortal.Web.Pages.Admin.NotificationsModel
+@{
+    ViewData["Title"] = "Notificaciones";
+    ViewData["Section"] = "notifications";
+}
+<div class="page-head">
+    <h1>Notificaciones</h1>
+</div>
+
+<p class="muted">Te enviamos un correo cuando pasa algo con un pago. Elige de qué quieres enterarte y a dónde debe llegar.</p>
+
+<form method="post" class="form card" novalidate>
+    <fieldset class="switches">
+        <legend class="visually-hidden">Eventos que envían correo</legend>
+        @foreach (var item in Model.Events)
+        {
+            <label class="check switch-row">
+                <input type="checkbox" name="@(NotificationsModel.FieldPrefix + item.Type)" checked="@item.Enabled" />
+                <span>
+                    <strong>@item.Title</strong>
+                    <span class="hint">@item.Help</span>
+                </span>
+            </label>
+        }
+    </fieldset>
+
+    <div class="field">
+        <label asp-for="Contact.NotificationEmail">Correo de notificación</label>
+        <input asp-for="Contact.NotificationEmail" type="email" placeholder="@Model.LoginEmail" />
+        <span class="hint">Si lo dejas vacío, usamos tu correo de acceso (@Model.LoginEmail).</span>
+        <span asp-validation-for="Contact.NotificationEmail" class="field-error"></span>
+    </div>
+
+    <div class="field">
+        <label asp-for="Contact.NotificationCc">Copia (CC), opcional</label>
+        <input asp-for="Contact.NotificationCc" placeholder="otro@correo.com, contador@correo.com" />
+        <span class="hint">Varios correos separados por coma. Resend les manda copia de cada aviso.</span>
+        <span asp-validation-for="Contact.NotificationCc" class="field-error"></span>
+    </div>
+
+    <div class="actions actions-sticky">
+        <button type="submit" class="button button-primary">Guardar</button>
+    </div>
+</form>

@@ -1,0 +1,16 @@
+@model GuestStayPortal.Web.Pages.Admin.Services.BlockForm
+<div class="form-row">
+    <div class="field">
+        <label asp-for="Date">Fecha a bloquear</label>
+        <input asp-for="Date" type="date" asp-format="{0:yyyy-MM-dd}" />
+        <span asp-validation-for="Date" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Reason">Motivo (opcional)</label>
+        <input asp-for="Reason" maxlength="200" autocomplete="off" />
+        <span asp-validation-for="Reason" class="field-error"></span>
+    </div>
+</div>
+<div class="actions">
+    <button type="submit" class="button button-quiet">Bloquear fecha</button>
+</div>

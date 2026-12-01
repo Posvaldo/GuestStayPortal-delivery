@@ -1,0 +1,12 @@
+@using GuestStayPortal.Web.Shared.I18n
+@inject IText T
+@{
+    var publicCode = Context.GetRouteValue("publicCode")?.ToString();
+}
+@* Plain POST, no JavaScript: it sets the "lang" cookie and comes back to this same page (path and query kept). *@
+<form method="post" action="/p/@publicCode/language" class="lang-switch" aria-label="@T["lang.switch"]">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+    <button type="submit" name="lang" value="es" lang="es" aria-pressed="@(T.Language == Language.Es ? "true" : "false")">ES</button>
+    <button type="submit" name="lang" value="en" lang="en" aria-pressed="@(T.Language == Language.En ? "true" : "false")">EN</button>
+</form>

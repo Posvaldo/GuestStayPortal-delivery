@@ -1,0 +1,33 @@
+@model GuestStayPortal.Web.Pages.Admin.Services.ServiceStatusModel
+@{
+    var service = Model.Service;
+}
+<div class="service-status">
+    <p>
+        Estado:
+        @if (service.IsActive)
+        {
+            <span class="badge badge-active" data-state="active">Activo</span>
+        }
+        else
+        {
+            <span class="badge" data-state="inactive">Inactivo</span>
+        }
+    </p>
+    @if (service.PublishedTerms is { } published)
+    {
+        <p class="hint">Condiciones vigentes: <strong>@published.Version</strong> · SHA-256 <code>@published.Sha256[..8]</code></p>
+    }
+    @if (Model.HasUnpublishedTerms)
+    {
+        <p class="hint">Las condiciones escritas todavía no están publicadas: se publicarán al activar el servicio.</p>
+    }
+    @if (Model.Summary is not null)
+    {
+        <p class="error-summary" role="alert">@Model.Summary</p>
+    }
+    <form method="post" asp-page-handler="@Model.Handler">
+        <input type="hidden" name="activate" value="@(service.IsActive ? "false" : "true")" />
+        <button type="submit" class="button @(service.IsActive ? "button-quiet" : "button-primary")">@(service.IsActive ? "Desactivar" : "Activar")</button>
+    </form>
+</div>
